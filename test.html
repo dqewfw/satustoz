@@ -1725,7 +1725,7 @@ document.addEventListener('DOMContentLoaded', function () {
         (gap ? '<span class="dp-gap"><b>' + gap + '</b><small>' + esc(DIAG_T('p_gap')) + '</small></span>' : '<span class="small" style="align-self:center">' + esc(DIAG_T('p_done')) + '</span>') + '</div>' +
         '<div class="row"><a class="btn btn-primary btn-sm" href="practice.html#home" data-diag="path">' + esc(DIAG_T('p_btn', { t: prof.target })) + '</a></div></div>';
     } else {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = SH.dayKey();
       const dates = (SH.CONFIG.SAT_DATES || []).filter(d => d >= today);
       const dayName = d => new Date(d + 'T08:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       const opts = Array.from({ length: 121 }, (_, i) => 400 + i * 10).map(v => '<option' + (v === 1400 ? ' selected' : '') + '>' + v + '</option>').join('');

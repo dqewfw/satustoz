@@ -131,7 +131,7 @@
 
     // Official SAT dates students pick their test day from (goal setup).
     // Check them against collegeboard.org each year and add the next ones.
-    SAT_DATES: ['2026-11-07', '2026-12-05', '2027-03-06', '2027-05-01', '2027-06-05'],
+    SAT_DATES: ['2026-11-07', '2026-12-05', '2027-03-06', '2027-05-01', '2027-06-05', '2027-08-28', '2027-09-18', '2027-11-06', '2027-12-04'],
 
     CATALOG_URL: 'data/catalog.json'
   };

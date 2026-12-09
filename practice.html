@@ -6,6 +6,16 @@
 <title>Practice | SAT Ustoz</title>
 <meta name="description" content="Digital SAT practice: question sets by skill, adaptive practice tests, and progress tracking by skill.">
 <link rel="canonical" href="https://satustoz.academy/practice.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SAT Ustoz">
+<meta property="og:url" content="https://satustoz.academy/practice.html">
+<meta property="og:title" content="Practice | SAT Ustoz">
+<meta property="og:description" content="Digital SAT practice: question sets by skill, adaptive practice tests, and progress tracking by skill.">
+<meta property="og:image" content="https://satustoz.academy/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Practice | SAT Ustoz">
+<meta name="twitter:description" content="Digital SAT practice: question sets by skill, adaptive practice tests, and progress tracking by skill.">
+<meta name="twitter:image" content="https://satustoz.academy/og-image.png">
 <meta name="theme-color" content="#2D5038">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
@@ -1517,7 +1527,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // for students who prep one section only.
   function editGoals() {
     const p = SH.getProfile();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = SH.dayKey();
     const dates = (SH.CONFIG.SAT_DATES || []).filter(d => d >= today);
     if (p.testDate && dates.indexOf(p.testDate) < 0) dates.unshift(p.testDate);
     const dayName = d => new Date(d + 'T08:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
