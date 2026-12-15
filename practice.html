@@ -83,7 +83,7 @@
   .path-step .path-sub { grid-column: 2 / -1; }
   @media (max-width: 560px) {
     .path-step { grid-template-columns: 32px minmax(0, 1fr); }
-    .path-step .btn { grid-column: 2; justify-self: start; margin-top: 4px; }
+    .path-step .btn, .path-step > .status { grid-column: 2; justify-self: start; margin-top: 4px; }
     .path-step .path-sub { grid-column: 2; }
   }
   .resume-card { display: flex; align-items: center; gap: 16px; justify-content: space-between; flex-wrap: wrap; margin-bottom: 18px; border-color: var(--brand-tint-2); background: var(--brand-tint); }
@@ -96,6 +96,22 @@
   .skill-row .acts { justify-content: flex-end; }
   .skill-row:last-child { border-bottom: 0; }
   .skill-row .acc { font-weight: 700; font-size: .92rem; text-align: right; font-variant-numeric: tabular-nums; }
+  /* Error DNA (#dna) */
+  .dna-hero { border-left: 4px solid var(--brand); margin-bottom: 18px; }
+  .dna-type { margin: 4px 0 6px; font-size: 1.9rem; }
+  .dna-main { font-size: 1.1rem; font-weight: 700; margin: 0 0 6px; }
+  .dna-grid { margin-bottom: 18px; align-items: start; }
+  .dna-ins { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+  .dna-days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+  .dna-cell { display: grid; place-items: center; height: 30px; border-radius: 6px; background: var(--line); font-size: .78rem; font-weight: 700; color: var(--muted); }
+  .dna-cell svg { width: 14px; height: 14px; }
+  .dna-cell.is-done { background: var(--ok); color: #fff; }
+  .dna-cell.is-missed { background: transparent; border: 1px dashed var(--line); }
+  .dna-cell.is-today { background: transparent; border: 2px solid var(--brand); color: var(--ink, inherit); }
+  .dna-cmp { display: grid; grid-template-columns: minmax(0, 1fr) 70px 90px; gap: 6px 10px; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .dna-cmp em { font-style: normal; font-weight: 700; font-size: .8rem; }
+  .dna-down { color: var(--ok); } .dna-up { color: var(--bad); }
+  @media (max-width: 560px) { .dna-days { grid-template-columns: repeat(7, minmax(0, 1fr)); } .dna-type { font-size: 1.5rem; } }
   .bar.ok i { background: var(--ok); } .bar.mid i { background: var(--gold); } .bar.low i { background: var(--bad); }
   .set-card { display: flex; flex-direction: column; gap: 10px; }
   .set-card .meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -495,12 +511,12 @@ document.addEventListener('DOMContentLoaded', function () {
       if (tab === 'review') startReview(); else { const s = SH.gap.compute(); if (s.top) startFix(s.top.section, s.top.domain, s.top.skill, 10); }
       return;
     }
-    const tabs = ['home', 'sets', 'bank', 'tests', 'plans', 'mistakes', 'settings'].concat(SH.ai.enabled() ? ['ai'] : []);
+    const tabs = ['home', 'sets', 'bank', 'tests', 'plans', 'mistakes', 'settings', 'dna'].concat(SH.ai.enabled() ? ['ai'] : []);
     const t = tabs.indexOf(tab) > -1 ? tab : 'home';
-    $$('.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === t ? 'page' : 'false'));
+    $$('.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.tab === (t === 'dna' ? 'mistakes' : t) ? 'page' : 'false'));
     $$('.nav a').forEach(a => a.removeAttribute('aria-current'));
     const navA = $('.nav a[href="practice.html#' + t + '"]'); if (navA) navA.setAttribute('aria-current', 'page');
-    ({ home: renderHome, sets: renderSets, bank: renderBank, ai: renderAI, tests: renderTests, plans: renderPlansTab, mistakes: renderMistakes, settings: renderSettings })[t]();
+    ({ home: renderHome, sets: renderSets, bank: renderBank, ai: renderAI, tests: renderTests, plans: renderPlansTab, mistakes: renderMistakes, settings: renderSettings, dna: renderDna })[t]();
   }
   function confirmLeave() { stopTimer(); session = null; SH.calculator.close(); return true; }
 
@@ -555,6 +571,7 @@ document.addEventListener('DOMContentLoaded', function () {
     } else {
       html += analyzerHtml(snap);
       html += masteryHtml();
+      html += dnaCardHtml();
     }
     html += studyPlanHtml(p);
     html += scoreChartHtml(hist, p, snap);
@@ -1630,7 +1647,8 @@ document.addEventListener('DOMContentLoaded', function () {
         (g.tag !== 'unsorted' && g.tagged < g.n ? ' · ' + esc(FX_T('untagged')) : '') + (g.ready ? ' · ' + esc(FX_T('fixn', { n: g.ready })) : '') + '</p>' +
         (pro && g.tag !== 'unsorted' ? '<button type="button" class="link-btn small" data-mt-show="' + esc(g.tag) + '">' + esc(FX_T('show')) + '</button>' : '') + '</div>';
     }).join('');
-    return '<div class="card mt-card" style="margin:0 0 18px"><h3 style="margin:0">' + esc(FX_T('types_h')) + '</h3><p class="small muted" style="margin:4px 0 10px">' + esc(FX_T('types_p')) + '</p>' + rows + '</div>';
+    return '<div class="card mt-card" style="margin:0 0 18px"><h3 style="margin:0">' + esc(FX_T('types_h')) + '</h3><p class="small muted" style="margin:4px 0 10px">' + esc(FX_T('types_p')) + '</p>' + rows +
+      '<p class="small" style="margin:10px 0 0" lang="' + SH.pickLang() + '"><a href="#dna">' + DNA_T('link') + ' →</a></p></div>';
   }
   function bankCardHtml(e) {
     const tag = e.tag || e.sug;
@@ -1707,6 +1725,394 @@ document.addEventListener('DOMContentLoaded', function () {
         renderMistakes();
       } catch (e) { pb.disabled = false; pb.textContent = 'Try again'; SH.toast(e.message); }
     });
+  }
+
+  /* ======================= ERROR DNA: why you lose points, and a 2-week plan ======================= */
+  // Every miss in the last 60 days (at least the last 300 answers) gets one
+  // cause: the reason the student tagged in the Mistake Bank, else a blank in
+  // a test (time), else the time it took and the question's difficulty.
+  // Reviews, Fix checks and lesson checks are left out: they repeat known misses.
+  const DNA_T = SH.i18n({
+    en: {
+      h: 'Your Error DNA', sub: 'Why you lose points, read from your last {n} answers ({w} misses).', share: 'Share', copied: 'Copied. Paste it anywhere.',
+      need_h: 'Your Error DNA needs a few more answers', need_p: 'It reads why you miss questions, so it needs at least {n} answers and {w} misses outside reviews. A practice test fills it in one go.',
+      need_a: 'Answers: {d} of {n}', need_w: 'Misses: {d} of {w}', need_test: 'Take the mini diagnostic', need_set: 'Practice a set',
+      kicker: 'Your type', main: '{p}% of your misses are {c}.',
+      ty_gap: 'The Builder', ty_slip: 'The Sprinter', ty_torn: 'The Second-Guesser', ty_time: 'The Clock-Fighter', ty_mix: 'The All-Rounder',
+      td_gap: 'You mostly miss what you haven’t learned yet. That is good news: a rule you learn once wins points on every test.',
+      td_slip: 'You know more than your score shows. You lose points to speed: misread words, small slips, easy questions gone wrong.',
+      td_torn: 'You find the answer, then talk yourself out of it. You narrow it to two and pick the wrong one.',
+      td_time: 'The clock beats you: blanks and rushed guesses at the end of a module.',
+      td_mix: 'No single habit costs you most of your points. Your plan works on your weakest skills, on the clock.',
+      c_gap: 'knowledge gaps', c_slip: 'careless slips', c_torn: 'torn between two', c_time: 'time pressure',
+      cl_gap: 'Knowledge gaps', cl_slip: 'Careless slips', cl_torn: 'Torn between two', cl_time: 'Time pressure',
+      cf_gap: 'Didn’t know the rule, or took too long and still missed it. Learn the rule, then drill it.',
+      cf_slip: 'Fast misses and easy questions gone wrong. Underline what is asked, and check every answer.',
+      cf_torn: 'Narrowed it to two, picked the wrong one. Say why each choice is wrong; the right one has no reason.',
+      cf_time: 'Blanks and rushed guesses late in a module. Mark slow questions, guess, and come back at the end.',
+      n_miss: '{n} miss{es}', causes_h: 'Where your points go',
+      ins_h: 'What else your answers say',
+      i_skills: '{k} skill{s} make up {p}% of your misses: {list}.',
+      i_easy: 'You miss {p}% of easy questions. Those are the cheapest points on the test.',
+      i_fast: '{s}: you answer in about {x}% of the usual time. Slow down a little; the misses cost more than the time.',
+      i_slow: '{s}: you take about {x}% of the usual time. Practice on the clock so the last questions don’t get rushed.',
+      i_late: 'In the last quarter of a test module, {p}% of your answers are blanks or rushed guesses (only {q}% before that).',
+      i_tag: 'You gave a reason for {t} of {n} misses. The rest are read from your time and the question’s difficulty. Tag reasons in the Mistake Bank to make this sharper.',
+      rw: 'Reading and Writing', math: 'Math',
+      plan_h: 'Your 2-week plan', plan_p: 'Two short tasks a day, about 20 minutes, aimed at {c} and your 3 weakest skills: {list}. Day 7 is a timed check, day 14 a full practice test. Then your DNA is measured again.',
+      plan_go: 'Start my 2-week plan', plan_day: 'Day {d} of 14', plan_today: 'Today', plan_done: 'Done', plan_start: 'Start', plan_missed: 'Missed',
+      plan_all: 'Today’s plan is done. Well done.', plan_new: 'Start a new 2-week plan', plan_stop: 'End this plan',
+      plan_fin_h: 'Your 2 weeks are over', plan_fin_p: 'Here is how your misses changed since day 1.',
+      since_h: 'Since you started', before: 'Day 1', now: 'Now', since_few: 'Answer more questions to see the change (at least {n} new misses).',
+      habit: 'Habit for this plan: {t}',
+      hb_gap: 'open the 5-minute lesson before you drill a skill you keep missing.',
+      hb_slip: 'before the choices, underline what the question asks (NOT, EXCEPT, the unit), and check your answer once.',
+      hb_torn: 'when two choices are left, name what is wrong with each. Pick the one with nothing wrong.',
+      hb_time: 'if a question passes the usual time, mark it, guess, move on, and come back at the end.',
+      hb_mix: 'after each drill, read the explanation of every miss, even the ones you guessed right.',
+      k_learn: 'Learn and drill: {s}', k_easy: 'Accuracy drill: {s}', k_mixed: 'Drill: {s}', k_pace: 'Timed drill: {s}', k_fast: 'Fast drill: {s}',
+      ks_learn: '10 questions, easy first. {lesson}', ks_easy: '10 easy and medium questions. Aim for 10 of 10: no slips.', ks_mixed: '10 questions at your level.',
+      ks_pace: '10 questions on the clock, at real SAT pace.', ks_fast: '10 questions on a tighter clock than the SAT, so test day feels slow.',
+      lesson: 'Read the lesson first', k_review: 'Review your mistakes', ks_review: '5 or more questions from your Mistake Bank.',
+      k_check: 'Timed check', ks_check: '20 questions from your 3 skills, at real SAT pace.',
+      k_test: 'Full practice test', ks_test: '2 h 14 min in one sitting. Then see how your DNA changed.',
+      card_h: 'Your Error DNA', card_p: '{t}: {p}% of your misses are {c}.', card_btn: 'See my Error DNA', card_plan: 'Day {d} of your 2-week plan', card_open: 'Open my plan',
+      link: 'Your full Error DNA and a 2-week plan', share_txt: 'My SAT Error DNA: {t}. {p}% of my misses are {c}. Find yours on SAT Ustoz:'
+    },
+    uz: {
+      h: 'Xato DNKingiz', sub: 'Ballni nimaga yoʻqotayotganingiz, oxirgi {n} ta javobingiz ({w} ta xato) asosida.', share: 'Ulashish', copied: 'Nusxa olindi. Istalgan joyga qoʻying.',
+      need_h: 'Xato DNKsi uchun yana bir oz javob kerak', need_p: 'U xatolaringiz sababini oʻqiydi, shuning uchun takrorlashdan tashqari kamida {n} ta javob va {w} ta xato kerak. Bitta sinov testi buni birdaniga toʻldiradi.',
+      need_a: 'Javoblar: {n} tadan {d}', need_w: 'Xatolar: {w} tadan {d}', need_test: 'Mini diagnostikani boshlash', need_set: 'Toʻplam ishlash',
+      kicker: 'Sizning turingiz', main: 'Xatolaringizning {p}% — {c}.',
+      ty_gap: 'Quruvchi', ty_slip: 'Sprinter', ty_torn: 'Ikkilanuvchi', ty_time: 'Vaqt bilan kurashuvchi', ty_mix: 'Har tomonlama',
+      td_gap: 'Asosan hali oʻrganmagan narsangizda xato qilasiz. Bu yaxshi xabar: bir marta oʻrganilgan qoida har testda ball beradi.',
+      td_slip: 'Siz balingiz koʻrsatganidan koʻproq bilasiz. Ballni shoshqaloqlikda yoʻqotasiz: notoʻgʻri oʻqilgan soʻz, kichik xato, oson savolda adashish.',
+      td_torn: 'Javobni topasiz, keyin undan voz kechasiz. Ikkitagacha qisqartirib, notoʻgʻrisini tanlaysiz.',
+      td_time: 'Vaqt sizni yengyapti: modul oxirida boʻsh javoblar va shoshilib qilingan taxminlar.',
+      td_mix: 'Ballaringizning koʻp qismini bitta odat olib ketmayapti. Rejangiz eng zaif mavzularingizni vaqt bilan ishlaydi.',
+      c_gap: 'bilim boʻshliqlari', c_slip: 'eʼtiborsizlik xatolari', c_torn: 'ikkitadan birini tanlolmaslik', c_time: 'vaqt bosimi',
+      cl_gap: 'Bilim boʻshliqlari', cl_slip: 'Eʼtiborsizlik xatolari', cl_torn: 'Ikkitadan birini tanlolmaslik', cl_time: 'Vaqt bosimi',
+      cf_gap: 'Qoidani bilmagansiz yoki uzoq oʻylab ham xato qilgansiz. Qoidani oʻrganing, keyin mashq qiling.',
+      cf_slip: 'Tez qilingan xatolar va oson savollardagi adashishlar. Nima soʻralayotganini belgilang va har javobni tekshiring.',
+      cf_torn: 'Ikkitagacha qisqartirib, notoʻgʻrisini tanlagansiz. Har bir javob nega notoʻgʻri ekanini ayting; toʻgʻrisida sabab boʻlmaydi.',
+      cf_time: 'Modul oxiridagi boʻsh javoblar va shoshilinch taxminlar. Uzoq savolni belgilang, taxmin qiling, oxirida qayting.',
+      n_miss: '{n} ta xato', causes_h: 'Ballaringiz qayerga ketyapti',
+      ins_h: 'Javoblaringiz yana nima deydi',
+      i_skills: '{k} ta mavzu xatolaringizning {p}% ini tashkil qiladi: {list}.',
+      i_easy: 'Oson savollarning {p}% ida xato qilasiz. Bu testdagi eng arzon ballar.',
+      i_fast: '{s}: odatdagi vaqtning taxminan {x}% ida javob berasiz. Biroz sekinlashing: xatolar vaqtdan qimmatroq.',
+      i_slow: '{s}: odatdagi vaqtning taxminan {x}% ini sarflaysiz. Oxirgi savollar shoshilinch boʻlmasligi uchun vaqt bilan mashq qiling.',
+      i_late: 'Test modulining oxirgi choragida javoblaringizning {p}% i boʻsh yoki shoshilinch taxmin (undan oldin atigi {q}%).',
+      i_tag: '{n} ta xatodan {t} tasiga sabab koʻrsatgansiz. Qolganlari vaqtingiz va savol qiyinligiga qarab aniqlangan. Aniqroq boʻlishi uchun Xatolar bankida sabablarni belgilang.',
+      rw: 'Reading and Writing', math: 'Math',
+      plan_h: '2 haftalik rejangiz', plan_p: 'Kuniga ikkita qisqa vazifa, taxminan 20 daqiqa: {c} va 3 ta eng zaif mavzungiz ustida: {list}. 7-kun vaqtli sinov, 14-kun toʻliq sinov testi. Keyin DNKingiz qayta oʻlchanadi.',
+      plan_go: '2 haftalik rejani boshlash', plan_day: '14 kundan {d}-kun', plan_today: 'Bugun', plan_done: 'Bajarildi', plan_start: 'Boshlash', plan_missed: 'Oʻtkazib yuborildi',
+      plan_all: 'Bugungi reja bajarildi. Barakalla!', plan_new: 'Yangi 2 haftalik reja', plan_stop: 'Rejani tugatish',
+      plan_fin_h: '2 hafta tugadi', plan_fin_p: 'Xatolaringiz 1-kundan beri qanday oʻzgargani.',
+      since_h: 'Boshlaganingizdan beri', before: '1-kun', now: 'Hozir', since_few: 'Oʻzgarishni koʻrish uchun koʻproq savol ishlang (kamida {n} ta yangi xato).',
+      habit: 'Shu reja uchun odat: {t}',
+      hb_gap: 'doim xato qiladigan mavzuni mashq qilishdan oldin 5 daqiqalik darsni oching.',
+      hb_slip: 'javoblardan oldin savol nimani soʻrayotganini belgilang (NOT, EXCEPT, birlik) va javobni bir marta tekshiring.',
+      hb_torn: 'ikki javob qolganda, har birining kamchiligini ayting. Kamchiligi yoʻqini tanlang.',
+      hb_time: 'savol odatdagi vaqtdan oshsa, belgilang, taxmin qiling, davom eting va oxirida qayting.',
+      hb_mix: 'har mashqdan keyin har bir xatoning, hatto taxmin bilan topganlaringizning ham, izohini oʻqing.',
+      k_learn: 'Oʻrganing va mashq qiling: {s}', k_easy: 'Aniqlik mashqi: {s}', k_mixed: 'Mashq: {s}', k_pace: 'Vaqtli mashq: {s}', k_fast: 'Tezkor mashq: {s}',
+      ks_learn: '10 ta savol, osonlaridan boshlab. {lesson}', ks_easy: '10 ta oson va oʻrtacha savol. Maqsad 10 dan 10: bitta ham eʼtiborsizlik xatosisiz.', ks_mixed: 'Darajangizga mos 10 ta savol.',
+      ks_pace: 'Vaqt bilan 10 ta savol, haqiqiy SAT tezligida.', ks_fast: 'SATdan qisqaroq vaqt bilan 10 ta savol: imtihon kuni vaqt yetarli tuyuladi.',
+      lesson: 'Avval darsni oʻqing', k_review: 'Xatolaringizni takrorlang', ks_review: 'Xatolar bankidan 5 yoki undan koʻp savol.',
+      k_check: 'Vaqtli sinov', ks_check: '3 ta mavzungizdan 20 ta savol, haqiqiy SAT tezligida.',
+      k_test: 'Toʻliq sinov testi', ks_test: '2 soat 14 daqiqa, bir oʻtirishda. Keyin DNKingiz qanday oʻzgarganini koʻring.',
+      card_h: 'Xato DNKingiz', card_p: '{t}: xatolaringizning {p}% — {c}.', card_btn: 'Xato DNKimni koʻrish', card_plan: '2 haftalik rejangizning {d}-kuni', card_open: 'Rejamni ochish',
+      link: 'Toʻliq Xato DNKsi va 2 haftalik reja', share_txt: 'Mening SAT Xato DNKim: {t}. Xatolarimning {p}% — {c}. Oʻzingiznikini SAT Ustozda bilib oling:'
+    },
+    ru: {
+      h: 'ДНК ваших ошибок', sub: 'Почему вы теряете баллы — по вашим последним ответам: {n} (ошибок: {w}).', share: 'Поделиться', copied: 'Скопировано. Вставьте куда угодно.',
+      need_h: 'Для ДНК ошибок нужно ещё немного ответов', need_p: 'Она разбирает, почему вы ошибаетесь, поэтому нужно не меньше {n} ответов и {w} ошибок вне повторений. Один пробный тест заполнит всё сразу.',
+      need_a: 'Ответы: {d} из {n}', need_w: 'Ошибки: {d} из {w}', need_test: 'Пройти мини-диагностику', need_set: 'Решить подборку',
+      kicker: 'Ваш тип', main: '{p}% ваших ошибок — {c}.',
+      ty_gap: 'Строитель', ty_slip: 'Спринтер', ty_torn: 'Сомневающийся', ty_time: 'Борец со временем', ty_mix: 'Универсал',
+      td_gap: 'Вы ошибаетесь в основном там, чего ещё не выучили. Это хорошая новость: правило, выученное один раз, приносит баллы на каждом тесте.',
+      td_slip: 'Вы знаете больше, чем показывает ваш балл. Баллы уходят из-за спешки: невнимательно прочитанное слово, мелкая ошибка, лёгкий вопрос мимо.',
+      td_torn: 'Вы находите ответ, а потом отговариваете себя. Сужаете до двух и выбираете неверный.',
+      td_time: 'Вас обыгрывают часы: пустые ответы и угаданные наспех в конце модуля.',
+      td_mix: 'Ни одна привычка не забирает большую часть баллов. Ваш план работает над самыми слабыми темами на время.',
+      c_gap: 'пробелы в знаниях', c_slip: 'ошибки по невнимательности', c_torn: 'выбор из двух', c_time: 'нехватка времени',
+      cl_gap: 'Пробелы в знаниях', cl_slip: 'Ошибки по невнимательности', cl_torn: 'Выбор из двух', cl_time: 'Нехватка времени',
+      cf_gap: 'Не знали правило или долго думали и всё равно ошиблись. Выучите правило, потом тренируйте.',
+      cf_slip: 'Быстрые ошибки и промахи в лёгких вопросах. Подчёркивайте, что спрашивают, и проверяйте каждый ответ.',
+      cf_torn: 'Сузили до двух и выбрали неверный. Назовите, почему неверен каждый вариант; у правильного причины нет.',
+      cf_time: 'Пустые ответы и спешка в конце модуля. Отмечайте долгие вопросы, выбирайте ответ и возвращайтесь в конце.',
+      n_miss: 'ошибок: {n}', causes_h: 'Куда уходят ваши баллы',
+      ins_h: 'Что ещё говорят ваши ответы',
+      i_skills: 'Темы ({k}) дают {p}% ваших ошибок: {list}.',
+      i_easy: 'Вы ошибаетесь в {p}% лёгких вопросов. Это самые дешёвые баллы на тесте.',
+      i_fast: '{s}: вы отвечаете примерно за {x}% обычного времени. Чуть медленнее: ошибки стоят дороже времени.',
+      i_slow: '{s}: вы тратите примерно {x}% обычного времени. Тренируйтесь на время, чтобы последние вопросы не решались наспех.',
+      i_late: 'В последней четверти модуля {p}% ваших ответов — пустые или угаданные наспех (до этого только {q}%).',
+      i_tag: 'Вы указали причину для {t} из {n} ошибок. Остальные определены по времени и сложности вопроса. Отмечайте причины в Банке ошибок, чтобы ДНК была точнее.',
+      rw: 'Reading and Writing', math: 'Math',
+      plan_h: 'Ваш план на 2 недели', plan_p: 'Два коротких задания в день, около 20 минут: {c} и 3 самые слабые темы: {list}. День 7 — проверка на время, день 14 — полный пробный тест. Потом ДНК измеряется снова.',
+      plan_go: 'Начать план на 2 недели', plan_day: 'День {d} из 14', plan_today: 'Сегодня', plan_done: 'Готово', plan_start: 'Начать', plan_missed: 'Пропущено',
+      plan_all: 'План на сегодня выполнен. Отлично!', plan_new: 'Новый план на 2 недели', plan_stop: 'Закончить план',
+      plan_fin_h: 'Две недели позади', plan_fin_p: 'Как изменились ваши ошибки с первого дня.',
+      since_h: 'С начала плана', before: 'День 1', now: 'Сейчас', since_few: 'Решите больше вопросов, чтобы увидеть изменения (нужно ещё хотя бы {n} новых ошибок).',
+      habit: 'Привычка на этот план: {t}',
+      hb_gap: 'перед тренировкой темы, в которой вы постоянно ошибаетесь, откройте 5-минутный урок.',
+      hb_slip: 'до вариантов подчеркните, что спрашивают (NOT, EXCEPT, единицы), и один раз проверьте ответ.',
+      hb_torn: 'когда осталось два варианта, назовите, что не так с каждым. Выберите тот, где ничего не так.',
+      hb_time: 'если вопрос занял больше обычного, отметьте его, выберите ответ, идите дальше и вернитесь в конце.',
+      hb_mix: 'после каждой тренировки читайте разбор каждой ошибки, даже угаданных верно.',
+      k_learn: 'Учим и тренируем: {s}', k_easy: 'Тренировка точности: {s}', k_mixed: 'Тренировка: {s}', k_pace: 'Тренировка на время: {s}', k_fast: 'Быстрая тренировка: {s}',
+      ks_learn: '10 вопросов, сначала лёгкие. {lesson}', ks_easy: '10 лёгких и средних вопросов. Цель — 10 из 10, без невнимательности.', ks_mixed: '10 вопросов вашего уровня.',
+      ks_pace: '10 вопросов на время, в темпе настоящего SAT.', ks_fast: '10 вопросов на время меньше, чем на SAT, чтобы на экзамене было спокойнее.',
+      lesson: 'Сначала прочитайте урок', k_review: 'Повторите свои ошибки', ks_review: '5 или больше вопросов из Банка ошибок.',
+      k_check: 'Проверка на время', ks_check: '20 вопросов по вашим 3 темам, в темпе настоящего SAT.',
+      k_test: 'Полный пробный тест', ks_test: '2 ч 14 мин за один раз. Потом посмотрите, как изменилась ваша ДНК.',
+      card_h: 'ДНК ваших ошибок', card_p: '{t}: {p}% ваших ошибок — {c}.', card_btn: 'Моя ДНК ошибок', card_plan: 'День {d} вашего плана на 2 недели', card_open: 'Открыть план',
+      link: 'Полная ДНК ошибок и план на 2 недели', share_txt: 'ДНК моих ошибок на SAT: {t}. {p}% моих ошибок — {c}. Узнайте свою на SAT Ustoz:'
+    }
+  }, SH.pickLang);
+  const DNA_CAUSES = ['gap', 'slip', 'torn', 'time'];
+  const DNA_TAG = { unknown: 'gap', guess: 'gap', misread: 'slip', calc: 'slip', torn: 'torn', time: 'time' };
+  const DNA_SKIP = { review: 1, fixcheck: 1, lesson: 1 };
+  const DNA_MIN = { n: 40, w: 12 };
+  const DNA_MODE = { gap: ['learn', 'mixed'], slip: ['easy', 'pace'], torn: ['mixed', 'pace'], time: ['pace', 'fast'], mix: ['mixed', 'pace'] };
+  const DNA_DAY = 86400000;
+  // since: only answers from then on (the plan's "since you started").
+  function dnaCompute(since) {
+    const all = SH.getAttempts().filter(a => !DNA_SKIP[a.source] && a.skill && a.skill !== 'Other');
+    let at = all.filter(a => a.ts && a.ts >= (since || Date.now() - 60 * DNA_DAY));
+    if (!since && at.length < 300) at = all.slice(-300);
+    const late = new Set(), early = [];
+    // Test modules (same test, same finish, same module), in question order.
+    const mods = {};
+    at.forEach(a => { if (a.source === 'test' && a.tid) { const k = a.tid + '|' + a.ts + '|' + a.section + '|' + a.mod; (mods[k] = mods[k] || []).push(a); } });
+    Object.values(mods).filter(m => m.length >= 8).forEach(m => { const cut = Math.floor(m.length * .75); m.forEach((a, i) => { if (i >= cut) late.add(a); else early.push(a); }); });
+    const rushed = a => !a.ch || (a.ms > 0 && a.ms < .4 * SH.qtimes.median(a.qid, a.section) * 1000);
+    const cards = SH.mistakes.map(), wrong = at.filter(a => !a.correct);
+    const cause = { gap: 0, slip: 0, torn: 0, time: 0 };
+    let tagged = 0;
+    wrong.forEach(a => {
+      const c = cards[a.qid];
+      let k = c && !c.deleted && c.tag ? DNA_TAG[c.tag] : '';
+      if (k) tagged++;
+      else if (a.source === 'test' && !a.ch) k = 'time';
+      else if (late.has(a) && rushed(a)) k = 'time';
+      else if (a.g) k = 'gap';
+      else { const t = SH.errorType(false, a.ms, a.qid, a.section); k = t === 'rushed' ? 'slip' : t === 'stuck' ? 'gap' : a.difficulty === 'easy' ? 'slip' : 'gap'; }
+      cause[k]++;
+    });
+    const w = wrong.length, share = {};
+    DNA_CAUSES.forEach(c => { share[c] = w ? cause[c] / w : 0; });
+    const order = DNA_CAUSES.slice().sort((a, b) => cause[b] - cause[a]), top = order[0];
+    // Two causes neck and neck: no single type.
+    const close = w && share[order[1]] >= share[top] - .05;
+    // Skills by misses, then by lower accuracy.
+    const sk = {};
+    at.forEach(a => { const k = a.section + '|' + a.skill; const s = sk[k] = sk[k] || { sec: a.section, skill: a.skill, n: 0, w: 0 }; s.n++; if (!a.correct) s.w++; });
+    const skills = Object.values(sk).filter(s => s.w >= 2).sort((a, b) => b.w - a.w || a.n - b.n);
+    const diff = {};
+    ['easy', 'medium', 'hard'].forEach(d => { const x = at.filter(a => a.difficulty === d); diff[d] = { n: x.length, w: x.filter(a => !a.correct).length }; });
+    const pace = {};
+    ['rw', 'math'].forEach(s => {
+      const r = at.filter(a => a.section === s && a.ms > 0).map(a => a.ms / 1000 / SH.qtimes.median(a.qid, s)).sort((x, y) => x - y);
+      pace[s] = r.length >= 15 ? r[Math.floor(r.length / 2)] : null;
+    });
+    const lateArr = Array.from(late);
+    const stamina = lateArr.length >= 10 && early.length >= 20 ? { late: lateArr.filter(rushed).length / lateArr.length, early: early.filter(rushed).length / early.length } : null;
+    return { n: at.length, w, cause, share, top, type: share[top] >= .4 && !close ? top : 'mix', tagged, skills, diff, pace, stamina,
+      ready: at.length >= DNA_MIN.n && w >= DNA_MIN.w };
+  }
+  const dnaPct = x => Math.round(x * 100);
+  const dnaCause = d => d.type === 'mix' ? d.top : d.type;
+  function dnaPlan() {
+    const p = SH.store.get('dnaPlan', null);
+    if (!p || !p.start) return null;
+    return Object.assign({}, p, { day: SH.dayNum() - SH.dayNum(p.start) + 1 });
+  }
+  function dnaMakePlan(d) {
+    const sk = d.skills.slice(0, 3).map(s => ({ sec: s.sec, skill: s.skill }));
+    const focus = SH.getProfile().focus;
+    TD_COMMON.filter(x => !focus || x[0] === focus).forEach(x => { if (sk.length < 3 && !sk.some(s => s.skill === x[1])) sk.push({ sec: x[0], skill: x[1] }); });
+    SH.store.set('dnaPlan', { start: Date.now(), type: d.type, cause: dnaCause(d), share: d.share, w: d.w, skills: sk });
+    SH.track('dna_plan_started', { type: d.type });
+  }
+  // The tasks of day i (1 to 14).
+  function dnaDayTasks(p, i) {
+    if (i === 7) return [{ kind: 'check' }];
+    if (i === 14) return [{ kind: 'test' }];
+    const k = p.skills[((i > 7 ? i - 8 : i - 1)) % p.skills.length];
+    return [{ kind: 'drill', sec: k.sec, skill: k.skill, mode: DNA_MODE[p.type === 'mix' ? 'mix' : p.cause][i > 7 ? 1 : 0] }, { kind: 'review' }];
+  }
+  function dnaTaskDone(p, i, t, hist) {
+    const key = SH.dayKey(p.start + (i - 1) * DNA_DAY);
+    const at = SH.getAttempts().filter(a => a.ts && SH.dayKey(a.ts) === key);
+    if (t.kind === 'drill') return at.filter(a => a.section === t.sec && a.skill === t.skill && a.source !== 'test').length >= 8;
+    if (t.kind === 'check') return at.filter(a => a.source !== 'test' && p.skills.some(s => s.skill === a.skill)).length >= 18;
+    if (t.kind === 'test') return hist.some(h => SH.isFullTest(h) && h.finishedAt >= p.start + 12 * DNA_DAY);
+    const rv = at.filter(a => a.source === 'review' || a.source === 'fixcheck').length;
+    if (rv >= 5) return true;
+    const due = SH.mistakes.level() === 'free' ? SH.mistakes.visible().length : SH.mistakes.queue().length;
+    return key === SH.dayKey() && !due ? true : rv > 0 && !due;
+  }
+  function dnaNextTest(hist) {
+    const open = catalog.tests.filter(t => t.kind !== 'mini' && SH.plan.opens(t));
+    return open.find(t => SH.store.get('run.' + t.id, null)) || open.find(t => !hist.some(h => h.testId === t.id)) || open[0];
+  }
+  function dnaTaskRow(p, i, t, n, hist, now) {
+    let title, sub, btn;
+    if (t.kind === 'drill') {
+      title = DNA_T('k_' + t.mode, { s: esc(t.skill) });
+      const ls = qbLesson[t.skill];
+      sub = DNA_T('ks_' + t.mode, { lesson: ls ? '<a href="lessons.html#' + esc(ls) + '">' + DNA_T('lesson') + '</a>.' : '' });
+      btn = '<button class="btn btn-primary btn-sm" type="button" data-dna-drill="' + esc(t.skill) + '" data-sec="' + t.sec + '" data-mode="' + t.mode + '">' + DNA_T('plan_start') + '</button>';
+    } else if (t.kind === 'check') {
+      title = DNA_T('k_check'); sub = DNA_T('ks_check');
+      btn = '<button class="btn btn-primary btn-sm" type="button" data-dna-check>' + DNA_T('plan_start') + '</button>';
+    } else if (t.kind === 'test') {
+      const m = dnaNextTest(hist);
+      title = DNA_T('k_test') + (m ? ': ' + esc(m.title) : ''); sub = DNA_T('ks_test');
+      btn = m ? '<a class="btn btn-primary btn-sm" href="test.html?id=' + encodeURIComponent(m.id) + '">' + DNA_T('plan_start') + '</a>' : '<a class="btn btn-primary btn-sm" href="#tests">' + DNA_T('plan_start') + '</a>';
+    } else {
+      const free = SH.mistakes.level() === 'free';
+      title = DNA_T('k_review'); sub = DNA_T('ks_review');
+      btn = '<a class="btn btn-primary btn-sm" href="#' + (free ? 'mistakes' : 'review') + '">' + DNA_T('plan_start') + '</a>';
+    }
+    const ok = dnaTaskDone(p, i, t, hist);
+    const right = ok ? '<span class="status status-done">' + ICON.check + DNA_T('plan_done') + '</span>' : now ? btn : btn.replace('btn-primary', 'btn-ghost');
+    return '<div class="path-step' + (ok ? ' is-done' : now ? ' is-now' : '') + '"><span class="path-num" aria-hidden="true">' + (ok ? ICON.check : n) + '</span><div><b>' + title + '</b></div>' + right +
+      '<div class="small muted path-sub">' + sub + '</div></div>';
+  }
+  function dnaCompare(before, now) {
+    return '<div class="dna-cmp"><span></span><b class="small">' + DNA_T('before') + '</b><b class="small">' + DNA_T('now') + '</b>' +
+      DNA_CAUSES.map(c => { const d = dnaPct(now[c]) - dnaPct(before[c]);
+        return '<span>' + DNA_T('cl_' + c) + '</span><span>' + dnaPct(before[c]) + '%</span><span>' + dnaPct(now[c]) + '%' +
+          (d ? ' <em class="' + (d < 0 ? 'dna-down' : 'dna-up') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</em>' : '') + '</span>'; }).join('') + '</div>';
+  }
+  function dnaPlanHtml(d) {
+    const p = dnaPlan(), hist = SH.getTestHistory();
+    const list = s => s.map(x => esc(x.skill)).join(', ');
+    if (!p) {
+      const sk = d.skills.slice(0, 3);
+      return '<section class="card path-card"><h2 style="margin:0 0 4px;font-size:1.3rem">' + DNA_T('plan_h') + '</h2>' +
+        '<p class="muted" style="margin:0 0 12px">' + DNA_T('plan_p', { c: DNA_T('c_' + dnaCause(d)), list: list(sk.length ? sk : []) || '–' }) + '</p>' +
+        '<button class="btn btn-primary" type="button" data-dna-go>' + DNA_T('plan_go') + '</button></section>';
+    }
+    const since = p.day > 1 ? dnaCompute(p.start) : null;
+    const change = since && since.w >= 10 ? dnaCompare(p.share, since.share) : p.day > 1 ? '<p class="small muted" style="margin:0">' + DNA_T('since_few', { n: Math.max(1, 10 - (since ? since.w : 0)) }) + '</p>' : '';
+    if (p.day > 14) {
+      return '<section class="card path-card"><h2 style="margin:0 0 4px;font-size:1.3rem">' + DNA_T('plan_fin_h') + '</h2><p class="muted" style="margin:0 0 12px">' + DNA_T('plan_fin_p') + '</p>' + change +
+        '<div class="row" style="margin-top:14px"><button class="btn btn-primary" type="button" data-dna-new>' + DNA_T('plan_new') + '</button></div></section>';
+    }
+    const cells = [];
+    for (let i = 1; i <= 14; i++) {
+      const ok = dnaDayTasks(p, i).every(t => dnaTaskDone(p, i, t, hist));
+      cells.push('<span class="dna-cell' + (ok ? ' is-done' : i < p.day ? ' is-missed' : i === p.day ? ' is-today' : '') + '" title="' + esc(DNA_T('plan_day', { d: i })) + (ok ? ' · ' + esc(DNA_T('plan_done')) : i < p.day ? ' · ' + esc(DNA_T('plan_missed')) : '') + '">' + (ok ? ICON.check : i) + '</span>');
+    }
+    const tasks = dnaDayTasks(p, p.day);
+    let picked = false;
+    const rows = tasks.map((t, j) => { const now = !picked && !dnaTaskDone(p, p.day, t, hist); if (now) picked = true; return dnaTaskRow(p, p.day, t, j + 1, hist, now); }).join('');
+    return '<section class="card path-card" id="dna-plan"><div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:2px"><h2 style="margin:0;font-size:1.3rem">' + DNA_T('plan_h') + '</h2>' +
+      '<span class="small muted">' + DNA_T('plan_day', { d: p.day }) + '</span></div>' +
+      '<div class="dna-days" aria-label="' + esc(DNA_T('plan_h')) + '">' + cells.join('') + '</div>' +
+      '<p class="muted" style="margin:10px 0">' + (picked ? DNA_T('habit', { t: DNA_T('hb_' + (p.type === 'mix' ? 'mix' : p.cause)) }) : '<b>' + DNA_T('plan_all') + '</b>') + '</p>' + rows +
+      (change ? '<h3 style="margin:16px 0 6px;font-size:1rem">' + DNA_T('since_h') + '</h3>' + change : '') +
+      '<div class="row" style="margin-top:12px"><button class="link-btn small" type="button" data-dna-stop style="margin-left:auto">' + DNA_T('plan_stop') + '</button></div></section>';
+  }
+  function dnaInsights(d) {
+    const out = [], top = d.skills.slice(0, 3);
+    if (top.length) {
+      const sw = top.reduce((n, s) => n + s.w, 0);
+      out.push(DNA_T('i_skills', { k: top.length, s: top.length === 1 ? '' : 's', p: dnaPct(sw / d.w), list: top.map(s => '<b>' + esc(s.skill) + '</b>').join(', ') }));
+    }
+    if (d.diff.easy.n >= 8 && d.diff.easy.w / d.diff.easy.n >= .15) out.push(DNA_T('i_easy', { p: dnaPct(d.diff.easy.w / d.diff.easy.n) }));
+    ['rw', 'math'].forEach(s => {
+      const x = d.pace[s];
+      if (x != null && x < .6) out.push(DNA_T('i_fast', { s: DNA_T(s), x: dnaPct(x) }));
+      else if (x != null && x > 1.25) out.push(DNA_T('i_slow', { s: DNA_T(s), x: dnaPct(x) }));
+    });
+    if (d.stamina && d.stamina.late - d.stamina.early >= .1) out.push(DNA_T('i_late', { p: dnaPct(d.stamina.late), q: dnaPct(d.stamina.early) }));
+    if (d.tagged < d.w) out.push('<span class="muted">' + DNA_T('i_tag', { t: d.tagged, n: d.w }) + '</span>');
+    return out;
+  }
+  async function renderDna() {
+    if (!Object.keys(qbLesson).length) {
+      try { const ls = await SH.getJSON('data/lessons.json'); (ls.lessons || []).forEach(l => { if (!qbLesson[l.skill]) qbLesson[l.skill] = l.id; }); } catch (e) { /* lesson links are optional */ }
+      if ((location.hash || '').slice(1) !== 'dna' || session) return;
+    }
+    const d = dnaCompute(), lang = SH.pickLang();
+    let html = '<div class="hub-head" lang="' + lang + '"><div><h1>' + DNA_T('h') + '</h1>' + (d.ready ? '<p class="hub-sub">' + DNA_T('sub', { n: d.n, w: d.w }) + '</p>' : '') + '</div>' +
+      (d.ready ? '<div class="hub-acts"><button class="btn btn-ghost btn-sm" type="button" data-dna-share>' + DNA_T('share') + '</button></div>' : '') + '</div>';
+    if (!d.ready) {
+      const bar = (v, n) => '<div class="bar" aria-hidden="true" style="margin:4px 0 10px"><i style="width:' + Math.min(100, Math.round(v / n * 100)) + '%"></i></div>';
+      html += '<div class="card" lang="' + lang + '"><h3 style="margin:0 0 6px">' + DNA_T('need_h') + '</h3><p class="muted">' + DNA_T('need_p', { n: DNA_MIN.n, w: DNA_MIN.w }) + '</p>' +
+        '<span class="small">' + DNA_T('need_a', { d: Math.min(d.n, DNA_MIN.n), n: DNA_MIN.n }) + '</span>' + bar(d.n, DNA_MIN.n) +
+        '<span class="small">' + DNA_T('need_w', { d: Math.min(d.w, DNA_MIN.w), w: DNA_MIN.w }) + '</span>' + bar(d.w, DNA_MIN.w) +
+        '<div class="row"><a class="btn btn-primary" href="test.html?id=diagnostic-mini">' + DNA_T('need_test') + '</a><a class="btn btn-ghost" href="#sets">' + DNA_T('need_set') + '</a></div></div>';
+      view.innerHTML = html; return;
+    }
+    const cause = dnaCause(d);
+    html += '<div class="card dna-hero" lang="' + lang + '"><span class="kicker">' + DNA_T('kicker') + '</span><h2 class="dna-type">' + DNA_T('ty_' + d.type) + '</h2>' +
+      '<p class="dna-main">' + DNA_T('main', { p: dnaPct(d.share[cause]), c: DNA_T('c_' + cause) }) + '</p><p class="muted" style="margin:0">' + DNA_T('td_' + d.type) + '</p></div>';
+    html += '<div class="grid grid-2 dna-grid" lang="' + lang + '"><div class="card mt-card"><h3 style="margin:0 0 8px">' + DNA_T('causes_h') + '</h3>' +
+      DNA_CAUSES.map(c => '<div class="mt-row' + (c === cause ? ' mt-top' : '') + '"><div class="mt-head"><b>' + DNA_T('cl_' + c) + '</b><span class="small muted">' + DNA_T('n_miss', { n: d.cause[c], es: d.cause[c] === 1 ? '' : 'es' }) + ' · ' + dnaPct(d.share[c]) + '%</span></div>' +
+        '<div class="bar" aria-hidden="true"><i style="width:' + dnaPct(d.share[c]) + '%"></i></div><p class="small muted" style="margin:6px 0 0">' + DNA_T('cf_' + c) + '</p></div>').join('') + '</div>' +
+      '<div class="card"><h3 style="margin:0 0 8px">' + DNA_T('ins_h') + '</h3><ul class="dna-ins">' + dnaInsights(d).map(x => '<li>' + x + '</li>').join('') + '</ul></div></div>';
+    html += '<div lang="' + lang + '">' + dnaPlanHtml(d) + '</div>';
+    view.innerHTML = html;
+    const sh = $('[data-dna-share]');
+    if (sh) sh.addEventListener('click', () => {
+      const text = DNA_T('share_txt', { t: DNA_T('ty_' + d.type), p: dnaPct(d.share[cause]), c: DNA_T('c_' + cause) }), url = 'https://satustoz.academy/';
+      SH.track('dna_shared', { type: d.type });
+      if (navigator.share) navigator.share({ title: DNA_T('h'), text, url }).catch(() => {});
+      else SH.copyText(text + ' ' + url, DNA_T('copied'));
+    });
+    const go = $('[data-dna-go]') || $('[data-dna-new]');
+    if (go) go.addEventListener('click', () => { dnaMakePlan(d); renderDna(); const el = $('#dna-plan'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const stop = $('[data-dna-stop]');
+    if (stop) stop.addEventListener('click', () => { SH.store.del('dnaPlan'); renderDna(); });
+    $$('[data-dna-drill]').forEach(b => b.addEventListener('click', () => dnaDrill(b.dataset.sec, b.dataset.dnaDrill, b.dataset.mode)));
+    const ck = $('[data-dna-check]');
+    if (ck) ck.addEventListener('click', dnaCheck);
+    SH.track('dna_viewed', { type: d.type });
+  }
+  // A drill in the plan: 'learn' easy first, 'easy' easy and medium only,
+  // 'pace' on the SAT clock, 'fast' on 85% of it, 'mixed' like a skill drill.
+  async function dnaDrill(sec, skill, mode) {
+    SH.toast('Loading questions…', 1200);
+    const at = location.hash, seen = new Set(SH.getAttempts().map(a => a.qid)), fin = qbFinished(), order = ['easy', 'medium', 'hard'];
+    let qs = SH.shuffle(await skillPool(sec, [skill]));
+    if (session || location.hash !== at) return;
+    if (mode === 'easy') { const e = qs.filter(q => q.difficulty !== 'hard'); if (e.length >= 5) qs = e; }
+    qs.sort((a, b) => drillRank(a, seen, fin) - drillRank(b, seen, fin) || (mode === 'learn' ? order.indexOf(a.difficulty) - order.indexOf(b.difficulty) : 0) || testNo(b) - testNo(a));
+    qs = qs.slice(0, 10);
+    if (mode === 'learn') qs.sort((a, b) => order.indexOf(a.difficulty) - order.indexOf(b.difficulty));
+    if (!qs.length) { SH.toast('No questions for ' + skill + ' in the bank yet.'); return; }
+    const limit = mode === 'pace' || mode === 'fast' ? Math.round(qs.length * PACE[sec] * (mode === 'fast' ? .85 : 1)) : 0;
+    startSession({ title: DNA_T('k_' + mode, { s: skill }), questions: qs, source: 'drill', limit });
+  }
+  async function dnaCheck() {
+    const p = dnaPlan();
+    if (!p) return;
+    SH.toast('Loading questions…', 1200);
+    const at = location.hash, seen = new Set(SH.getAttempts().map(a => a.qid)), fin = qbFinished();
+    const per = Math.ceil(20 / p.skills.length);
+    const lists = await Promise.all(p.skills.map(s => skillPool(s.sec, [s.skill]).then(l => SH.shuffle(l).sort((a, b) => drillRank(a, seen, fin) - drillRank(b, seen, fin)).slice(0, per))));
+    if (session || location.hash !== at) return;
+    const qs = [].concat.apply([], lists).slice(0, 20);
+    if (!qs.length) { SH.toast('No questions in the bank yet.'); return; }
+    // Reading and Writing first, like the real test.
+    qs.sort((a, b) => (a.section === 'math') - (b.section === 'math'));
+    startSession({ title: DNA_T('k_check'), questions: qs, source: 'drill', limit: Math.round(qs.reduce((n, q) => n + PACE[q.section], 0)) });
+  }
+  // Dashboard card: the type and the plan day, once there is enough data.
+  function dnaCardHtml() {
+    const d = dnaCompute();
+    if (!d.ready) return '';
+    const p = dnaPlan(), cause = dnaCause(d), active = p && p.day <= 14;
+    return '<div class="card note-row dna-card" lang="' + SH.pickLang() + '" style="margin:18px 0 0"><span><b>' + DNA_T('card_h') + '.</b> ' +
+      (active ? DNA_T('card_plan', { d: p.day }) + '. ' : '') + DNA_T('card_p', { t: '<b>' + DNA_T('ty_' + d.type) + '</b>', p: dnaPct(d.share[cause]), c: DNA_T('c_' + cause) }) + '</span>' +
+      '<a class="btn btn-primary btn-sm" href="#dna">' + DNA_T(active ? 'card_open' : 'card_btn') + '</a></div>';
   }
 
   /* ======================= SETTINGS: goals and Telegram ======================= */
